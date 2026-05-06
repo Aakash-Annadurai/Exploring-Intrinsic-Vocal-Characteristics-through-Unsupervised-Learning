@@ -1,0 +1,22 @@
+# Audio dataset — too large for GitHub (132 MB, 1368 files)
+Dataset/audios/
+
+# Raw TSV metadata — not needed by the app
+Dataset/*.tsv
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+env/
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Voice Cluster Explorer — 3D UMAP Visualization</title>
+  <meta name="description" content="Interactive 3D visualization of voice embedding clusters using UMAP and HDBSCAN across WaveLM, OpenSMILE, and Wav2Vec2 models." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+</head>
+<body>
+
+  <div id="header">
+    <div class="header-top">
+      <div class="header-brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="12" cy="12" r="3" fill="url(#grad1)"/>
+            <circle cx="6" cy="8" r="2" fill="url(#grad2)" opacity="0.7"/>
+            <circle cx="18" cy="8" r="2" fill="url(#grad3)" opacity="0.7"/>
+            <circle cx="8" cy="17" r="2.5" fill="url(#grad2)" opacity="0.5"/>
+            <circle cx="17" cy="16" r="1.5" fill="url(#grad3)" opacity="0.6"/>
+            <circle cx="4" cy="14" r="1" fill="url(#grad1)" opacity="0.4"/>
+            <defs>
+              <linearGradient id="grad1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#8b5cf6"/>
+              </linearGradient>
+              <linearGradient id="grad2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#06b6d4"/>
+                <stop offset="100%" stop-color="#3b82f6"/>
+              </linearGradient>
+              <linearGradient id="grad3" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#ef4444"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1>Voice Cluster Explorer</h1>
+          <p class="subtitle">3D UMAP projection of voice embeddings — click any point to inspect</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="theme-toggle" aria-label="Toggle theme" title="Toggle light/dark theme">
+          <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <div id="stats-bar">
+        <div class="stat-item">
+          <span class="stat-value" id="stat-points">—</span>
+          <span class="stat-label">Points</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-clusters">—</span>
+          <span class="stat-label">Clusters</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-value" id="stat-noise">—</span>
+          <span class="stat-label">Noise</span>
+        </div>
+      </div>
+      </div>
+    </div>
+    <div id="model-tabs">
+      <button class="tab active" data-model="wavlm" id="tab-wavlm">
+        <span class="tab-dot"></span>
+        WavLM
+      </button>
+      <button class="tab" data-model="opensmile" id="tab-opensmile">
+        <span class="tab-dot"></span>
+        OpenSMILE
+      </button>
+      <button class="tab" data-model="wav2vec2" id="tab-wav2vec2">
+        <span class="tab-dot"></span>
+        Wav2Vec2
+      </button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="plot-container">
+      <div id="plot"></div>
+      <div id="loading">
+        <div class="loading-spinner"></div>
+        <span>Loading cluster data…</span>
+      </div>
+    </div>
+
+    <div id="info-panel">
+      <div id="info-placeholder">
+        <div class="placeholder-icon">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/>
+            <line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+        </div>
+        <p>Click a point to inspect it</p>
+        <p class="placeholder-hint">Hover to preview, click for details & playback</p>
+      </div>
+      <div id="info-content" class="hidden">
+        <div class="info-section">
+          <div class="info-row">
+            <span class="label">File</span>
+            <span id="info-filename" class="value mono"></span>
+          </div>
+          <div class="info-row">
+            <span class="label">Cluster</span>
+            <span id="info-cluster" class="value cluster-badge"></span>
+          </div>
+          <div class="info-row">
+            <span class="label">Model</span>
+            <span id="info-model" class="value"></span>
+          </div>
+          <div class="info-row">
+            <span class="label">Position</span>
+            <span id="info-position" class="value mono"></span>
+          </div>
+        </div>
+        <div id="audio-section">
+          <p class="label">Playback</p>
+          <audio id="audio-player" controls preload="none"></audio>
+        </div>
+      </div>
+
+      <!-- Metrics Panel — always visible at bottom of info panel -->
+      <div id="metrics-panel">
+        <div class="metrics-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          <span>Clustering Quality</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-card" id="metric-silhouette" title="Silhouette Score: measures how similar a point is to its own cluster compared to other clusters. Range: -1 to 1. Higher is better.">
+            <span class="metric-label">Silhouette</span>
+            <span class="metric-value" id="val-silhouette">&mdash;</span>
+            <div class="metric-bar-track"><div class="metric-bar-fill" id="bar-silhouette"></div></div>
+            <span class="metric-range">-1 to 1 &middot; higher is better</span>
+          </div>
+
+          <div class="metric-card" id="metric-clusters-count" title="Number of distinct clusters identified by HDBSCAN (excluding noise).">
+            <span class="metric-label">Clusters</span>
+            <span class="metric-value" id="val-clusters-count">&mdash;</span>
+            <span class="metric-range">found by HDBSCAN</span>
+          </div>
+
+          <div class="metric-card" id="metric-db" title="Davies-Bouldin Index: average similarity between clusters. Lower means clusters are more distinct.">
+            <span class="metric-label">Davies-Bouldin</span>
+            <span class="metric-value" id="val-db">&mdash;</span>
+            <span class="metric-range">lower is better</span>
+          </div>
+
+          <div class="metric-card" id="metric-noise" title="Percentage of data points classified as noise/outliers by HDBSCAN.">
+            <span class="metric-label">Noise Ratio</span>
+            <span class="metric-value" id="val-noise-ratio">&mdash;</span>
+            <div class="metric-bar-track"><div class="metric-bar-fill noise-bar" id="bar-noise"></div></div>
+            <span class="metric-range">lower is better</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="legend-container">
+    <p class="legend-title">Clusters</p>
+    <div id="legend"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
