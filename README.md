@@ -1,6 +1,6 @@
 # Exploring Intrinsic Vocal Characteristics through Unsupervised Learning
 
-> **Live Demo:** [https://voice-cluster-explorer.onrender.com](https://voice-cluster-explorer.onrender.com)
+> **Live Demo:** (https://exploring-intrinsic-vocal.onrender.com)
 > *(First load may take ~30 seconds — free tier wakes from sleep)*
 
 An interactive **3D visualization** of voice embedding clusters discovered through unsupervised machine learning. This project explores how different speech feature extractors — WavLM, OpenSMILE, and Wav2Vec2 — partition spontaneous speech samples into natural acoustic groups using UMAP dimensionality reduction and HDBSCAN clustering.
